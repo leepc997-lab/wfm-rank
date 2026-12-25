@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Warframe 卖货排行</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mute:#667085;--line:#e3e6ea;--acc:#0b6b63;--warn:#fff1c9}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1a2029;--ink:#e6e9ee;--mute:#8d97a6;--line:#2a323d;--acc:#4cc2b5;--warn:#4a3d12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 14px 60px}h1{font-size:22px;margin:0}
+#upd{color:var(--mute);margin:2px 0 16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.bar>*{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+.bar input[type=number]{width:90px}.bar input[type=search]{flex:1;min-width:140px}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}th{color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--card)}
+td small{display:block;color:var(--mute)}.p{font-weight:700;color:var(--acc)}.w{background:var(--warn)}
+#msg{padding:30px;text-align:center;color:var(--mute)}:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+</style></head><body><main>
+<h1>Warframe 卖货排行</h1><div id="upd">加载中…</div>
+<div class="bar">
+<select id="cat"><option value="">全部类别</option><option value="prime-set">Prime 套装</option><option value="prime-part">Prime 零件</option><option value="arcane">Arcane</option><option value="mod">模组</option></select>
+<select id="sort"><option value="p">按单价</option><option value="f">按日流水</option><option value="v">按成交量</option></select>
+<input id="minv" type="number" min="0" value="10" aria-label="最少48小时成交量" title="最少48小时成交量">
+<input id="q" type="search" placeholder="搜索中文或英文名"></div>
+<div class="wrap"><table><thead><tr><th>物品</th><th>类别</th><th>阶</th><th>中位价</th><th>价格区间</th><th>48h 成交</th><th>日流水</th></tr></thead><tbody id="tb"></tbody></table><div id="msg" hidden></div></div>
+<p style="color:var(--mute)">价格为近48小时成交价。黄色=价格区间超过中位价的100%,波动大。Arcane/模组取成交最多的那一阶,请核对。</p>
+</main><script>
+const L={prime:"Prime",arcane:"Arcane",mod:"模组"};let D=[];const $=i=>document.getElementById(i);
+function render(){const c=$("cat").value,q=$("q").value.trim().toLowerCase(),mv=+$("minv").value||0,s=$("sort").value;
+let r=D.filter(x=>x.v>=mv&&(!c||(c==="prime-set"?x.c==="prime"&&x.set:c==="prime-part"?x.c==="prime"&&!x.set:x.c===c))&&(!q||(x.n+x.e).toLowerCase().includes(q)));
+const f=x=>x.p*x.v/2;r.sort((a,b)=>s==="f"?f(b)-f(a):s==="v"?b.v-a.v:b.p-a.p);
+$("tb").innerHTML=r.slice(0,100).map(x=>`<tr><td>${x.n||x.e}<small>${x.e}</small></td><td>${L[x.c]}${x.set?"套装":""}</td><td>${x.rk==null?"-":x.rk}</td><td class="p">${+x.p.toFixed(1)}</td><td class="${x.hi-x.lo>x.p?"w":""}">${x.lo}–${x.hi}</td><td>${x.v}</td><td>${Math.round(f(x)).toLocaleString()}</td></tr>`).join("");
+$("msg").hidden=r.length>0;$("msg").textContent="没有符合条件的物品,试试降低最少成交量。"}
+fetch("data.json?t="+Date.now()).then(r=>r.json()).then(j=>{D=j.items;
+$("upd").textContent="数据更新于 "+new Date(j.updated).toLocaleString("zh-CN")+"(自动同步)";render()})
+.catch(()=>{$("upd").textContent="读取 data.json 失败。请通过网址打开,不要直接双击本地文件。"});
+["cat","sort","minv","q"].forEach(i=>$(i).addEventListener("input",render));
+</script></body></html>
