@@ -3,10 +3,10 @@ from datetime import datetime, timezone
 H = {"User-Agent": "Mozilla/5.0", "Accept": "application/json", "Language": "en", "Platform": "pc"}
 OUT = "data.json"
 
-def get(url):
+def get(url, lang="en"):
     for i in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=H), timeout=25) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={**H, "Language": lang}), timeout=25) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 404: return None
@@ -38,12 +38,13 @@ if os.path.exists(OUT):
     prev = {i["s"]: i for i in json.load(open(OUT, encoding="utf-8")).get("items", [])}
 full = os.environ.get("FULL") == "true" or not prev
 data = (get("https://api.warframe.market/v2/items") or {}).get("data", [])
+zhmap = {i["slug"]: (i.get("i18n", {}).get("zh-hans") or {}).get("name", "") for i in (get("https://api.warframe.market/v2/items", "zh-hans") or {}).get("data", [])}
 if not data: sys.exit("拿不到物品列表,保留旧数据")
 items, ok = [], 0
 for it in data:
     i18n = it.get("i18n", {})
     en = (i18n.get("en") or {}).get("name", it["slug"])
-    zh = (i18n.get("zh-hans") or {}).get("name", "")
+    zh = zhmap.get(it["slug"], "")
     c = cat(en, it["slug"], [t.lower() for t in it.get("tags", [])])
     if not c: continue
     s = it["slug"]
